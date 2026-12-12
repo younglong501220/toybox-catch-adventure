@@ -18,7 +18,7 @@ interface Item {
   x: number;
   y: number;
   radius: number;
-  type: 'coin' | 'alien' | 'buzz' | 'bomb' | 'heart';
+  type: 'coin' | 'duck' | 'rocket' | 'bomb' | 'heart';
   points: number;
   isHazard: boolean;
   speed: number;
@@ -50,8 +50,8 @@ interface Particle {
 
 interface GameStats {
   coinsCaught: number;
-  aliensRescued: number;
-  buzzHelmets: number;
+  ducksRescued: number;
+  rocketsCaught: number;
   maxCombo: number;
 }
 
@@ -64,15 +64,15 @@ export default function App() {
   const [lives, setLives] = useState(3);
   const [combo, setCombo] = useState(0);
   const [highScore, setHighScore] = useState<number>(() => {
-    const saved = localStorage.getItem('toystory_best_score');
+    const saved = (localStorage.getItem('toybasket_best_score') ?? localStorage.getItem('toystory_best_score'));
     return saved ? parseInt(saved, 10) : 0;
   });
   const [isMuted, setIsMuted] = useState(false);
   const [showHowTo, setShowHowTo] = useState(false);
   const [stats, setStats] = useState<GameStats>({
     coinsCaught: 0,
-    aliensRescued: 0,
-    buzzHelmets: 0,
+    ducksRescued: 0,
+    rocketsCaught: 0,
     maxCombo: 0,
   });
 
@@ -86,8 +86,8 @@ export default function App() {
   const isPausedRef = useRef(false);
   const statsRef = useRef<GameStats>({
     coinsCaught: 0,
-    aliensRescued: 0,
-    buzzHelmets: 0,
+    ducksRescued: 0,
+    rocketsCaught: 0,
     maxCombo: 0,
   });
 
@@ -160,7 +160,7 @@ export default function App() {
   // Spawn falling item
   const spawnItem = () => {
     const rand = Math.random() * 100;
-    let type: 'coin' | 'alien' | 'buzz' | 'bomb' | 'heart' = 'coin';
+    let type: 'coin' | 'duck' | 'rocket' | 'bomb' | 'heart' = 'coin';
     let radius = 18;
     let points = 10;
     let isHazard = false;
@@ -177,16 +177,16 @@ export default function App() {
       points = 10;
     } else if (rand < 72) {
       // 14% Alien
-      type = 'alien';
+      type = 'duck';
       radius = 23;
       points = 50;
     } else if (rand < 84) {
-      // 12% Buzz Helmet
-      type = 'buzz';
+      // 12% toy rocket
+      type = 'rocket';
       radius = 23;
       points = 50;
     } else {
-      // 16% Sid Bomb
+      // 16% rascal bomb
       type = 'bomb';
       radius = 20;
       points = 0;
@@ -207,117 +207,91 @@ export default function App() {
   };
 
   // Drawing helpers
+  // Paper star garland decoration (replaces wallpaper clouds)
   const drawCloud = (ctx: CanvasRenderingContext2D, x: number, y: number, scale = 1) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.fillStyle = '#ffffff';
-
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.arc(22, -10, 26, 0, Math.PI * 2);
-    ctx.arc(48, 0, 22, 0, Math.PI * 2);
-    ctx.arc(14, 12, 20, 0, Math.PI * 2);
-    ctx.arc(36, 12, 18, 0, Math.PI * 2);
+    ctx.moveTo(-10, -30);
+    ctx.lineTo(24, -12);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe08a';
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const ang = -Math.PI / 2 + (k * Math.PI) / 5;
+      const r = k % 2 === 0 ? 14 : 6;
+      const px = 24 + Math.cos(ang) * r;
+      const py = Math.sin(ang) * r;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
-
     ctx.restore();
   };
 
-  const drawCowboyHat = (ctx: CanvasRenderingContext2D, x: number, y: number, tilt: number) => {
+  // Player: a woven toy basket (original)
+  const drawBasket = (ctx: CanvasRenderingContext2D, x: number, y: number, tilt: number) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(tilt);
 
-    // Drop shadow under the hat
+    // Drop shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.beginPath();
-    ctx.ellipse(0, 16, 56, 12, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.ellipse(0, 26, 50, 8, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brim bottom outline & depth
-    ctx.beginPath();
-    ctx.ellipse(0, 10, 54, 14, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#5c2400';
-    ctx.fill();
-
-    // Brim main upper leather
-    ctx.beginPath();
-    ctx.ellipse(0, 8, 52, 12, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#8d4914';
-    ctx.fill();
-
-    // Brim edge curved specular highlight
-    ctx.beginPath();
-    ctx.ellipse(0, 6, 48, 9, 0, 0, Math.PI);
-    ctx.strokeStyle = '#b86b24';
+    // Basket body (trapezoid)
+    ctx.fillStyle = '#d4a15a';
+    ctx.strokeStyle = '#7a4a1e';
     ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-50, -6);
+    ctx.lineTo(50, -6);
+    ctx.lineTo(40, 24);
+    ctx.lineTo(-40, 24);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
-    // Woody's hat crown (with cowboy crease on top)
-    ctx.beginPath();
-    ctx.moveTo(-25, 7);
-    ctx.quadraticCurveTo(-30, -26, -19, -34);
-    ctx.quadraticCurveTo(0, -24, 19, -34);
-    ctx.quadraticCurveTo(30, -26, 25, 7);
-    ctx.closePath();
-    ctx.fillStyle = '#9b5118';
-    ctx.fill();
-    ctx.strokeStyle = '#5c2400';
+    // Weave pattern
+    ctx.strokeStyle = 'rgba(122, 74, 30, 0.6)';
     ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Crown shading left
-    ctx.beginPath();
-    ctx.moveTo(-25, 7);
-    ctx.quadraticCurveTo(-30, -26, -19, -34);
-    ctx.quadraticCurveTo(-10, -28, -6, 7);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-    ctx.fill();
-
-    // Dark brown stitched leather band
-    ctx.beginPath();
-    ctx.moveTo(-25, 3);
-    ctx.quadraticCurveTo(0, 8, 25, 3);
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#3d1c04';
-    ctx.stroke();
-
-    // Cross-stitches on hat band
-    ctx.strokeStyle = '#d4ac0d';
-    ctx.lineWidth = 1.5;
-    [-18, -10, 10, 18].forEach(sx => {
+    for (let wy = 2; wy < 24; wy += 7) {
       ctx.beginPath();
-      ctx.moveTo(sx - 2, 2);
-      ctx.lineTo(sx + 2, 7);
-      ctx.moveTo(sx + 2, 2);
-      ctx.lineTo(sx - 2, 7);
+      ctx.moveTo(-48 + wy * 0.35, wy);
+      ctx.lineTo(48 - wy * 0.35, wy);
       ctx.stroke();
-    });
-
-    // Gold Sheriff Star Badge on the hat band
-    const starX = 0;
-    const starY = 5;
-    ctx.save();
-    ctx.translate(starX, starY);
-    ctx.fillStyle = '#f1c40f';
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const outerR = 6;
-      const innerR = 2.8;
-      const outerAngle = (i * 72 - 90) * (Math.PI / 180);
-      const innerAngle = (i * 72 + 36 - 90) * (Math.PI / 180);
-      if (i === 0) ctx.moveTo(Math.cos(outerAngle) * outerR, Math.sin(outerAngle) * outerR);
-      else ctx.lineTo(Math.cos(outerAngle) * outerR, Math.sin(outerAngle) * outerR);
-      ctx.lineTo(Math.cos(innerAngle) * innerR, Math.sin(innerAngle) * innerR);
     }
+    for (let wx = -40; wx <= 40; wx += 10) {
+      ctx.beginPath();
+      ctx.moveTo(wx * 1.2, -6);
+      ctx.lineTo(wx, 24);
+      ctx.stroke();
+    }
+
+    // Rim + ribbon bow
+    ctx.fillStyle = '#a86b2c';
+    ctx.beginPath();
+    ctx.roundRect(-54, -12, 108, 8, 4);
+    ctx.fill();
+    ctx.fillStyle = '#e74c8c';
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(-12, -16);
+    ctx.lineTo(-12, 0);
+    ctx.closePath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(12, -16);
+    ctx.lineTo(12, 0);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#b7950b';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(0, -8, 4, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   };
@@ -352,157 +326,87 @@ export default function App() {
     ctx.restore();
   };
 
-  const drawAlien = (ctx: CanvasRenderingContext2D, item: Item) => {
+  // Rescue item: a lost rubber duckie (original)
+  const drawDuck = (ctx: CanvasRenderingContext2D, item: Item) => {
     ctx.save();
     ctx.translate(item.x, item.y);
-    ctx.rotate(Math.sin(item.rotation * 2) * 0.1);
-
-    // Antenna stalk
-    ctx.strokeStyle = '#1e8449';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, -10);
-    ctx.lineTo(0, -22);
-    ctx.stroke();
-
-    // Antenna ball
-    ctx.beginPath();
-    ctx.arc(0, -23, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#2ecc71';
-    ctx.fill();
-    ctx.strokeStyle = '#1e8449';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Alien ears
-    ctx.fillStyle = '#27ae60';
-    // Left ear
-    ctx.beginPath();
-    ctx.moveTo(-18, -4);
-    ctx.lineTo(-27, -12);
-    ctx.lineTo(-20, 2);
-    ctx.closePath();
-    ctx.fill();
-    // Right ear
-    ctx.beginPath();
-    ctx.moveTo(18, -4);
-    ctx.lineTo(27, -12);
-    ctx.lineTo(20, 2);
-    ctx.closePath();
-    ctx.fill();
-
-    // Head oval
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 23, 15, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#2ecc71';
-    ctx.fill();
+    ctx.rotate(Math.sin(item.rotation * 2) * 0.15);
+    // Body
+    ctx.fillStyle = '#ffd43b';
+    ctx.strokeStyle = '#c99700';
     ctx.lineWidth = 2;
-    ctx.strokeStyle = '#1e8449';
-    ctx.stroke();
-
-    // Blue collar/suit
     ctx.beginPath();
-    ctx.ellipse(0, 14, 14, 6, 0, 0, Math.PI);
-    ctx.fillStyle = '#2980b9';
+    ctx.ellipse(2, 6, 18, 12, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Planet Pizza logo on suit
-    ctx.beginPath();
-    ctx.arc(4, 15, 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#e74c3c';
-    ctx.fill();
-
-    // 3 Big round eyes
-    [-11, 0, 11].forEach(eyeX => {
-      ctx.beginPath();
-      ctx.arc(eyeX, -3, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = '#1e8449';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      // Pupil
-      ctx.beginPath();
-      ctx.arc(eyeX, -3, 2, 0, Math.PI * 2);
-      ctx.fillStyle = '#111111';
-      ctx.fill();
-    });
-
-    // Happy alien smile
-    ctx.beginPath();
-    ctx.arc(0, 4, 6.5, 0.2, Math.PI - 0.2);
-    ctx.strokeStyle = '#196f3d';
-    ctx.lineWidth = 2;
     ctx.stroke();
-
+    // Head
+    ctx.beginPath();
+    ctx.arc(-8, -8, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Beak
+    ctx.fillStyle = '#ff8c42';
+    ctx.beginPath();
+    ctx.ellipse(-19, -6, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Eye
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(-10, -11, 2, 0, Math.PI * 2);
+    ctx.fill();
+    // Wing
+    ctx.strokeStyle = '#c99700';
+    ctx.beginPath();
+    ctx.arc(6, 4, 7, 0.2, Math.PI - 0.2);
+    ctx.stroke();
     ctx.restore();
   };
 
-  const drawBuzz = (ctx: CanvasRenderingContext2D, item: Item) => {
+  // Power-up: a tin toy rocket (original)
+  const drawRocket = (ctx: CanvasRenderingContext2D, item: Item) => {
     ctx.save();
     ctx.translate(item.x, item.y);
-    ctx.rotate(Math.sin(item.rotation * 2) * 0.1);
-
-    // Purple cowl/head hood
+    ctx.rotate(Math.sin(item.rotation) * 0.2);
+    // Flame
+    ctx.fillStyle = '#ff9f43';
     ctx.beginPath();
-    ctx.arc(0, 0, 18, 0, Math.PI * 2);
-    ctx.fillStyle = '#8e44ad';
+    ctx.moveTo(-6, 18);
+    ctx.lineTo(0, 30 + Math.random() * 4);
+    ctx.lineTo(6, 18);
+    ctx.closePath();
     ctx.fill();
-
-    // Buzz face
-    ctx.beginPath();
-    ctx.arc(0, 3, 11, 0, Math.PI * 2);
-    ctx.fillStyle = '#fcd3a1';
-    ctx.fill();
-
-    // Buzz eyebrows & eyes
-    ctx.fillStyle = '#2c3e50';
-    ctx.fillRect(-6, 0, 3.5, 2);
-    ctx.fillRect(2.5, 0, 3.5, 2);
-
-    // Chin swirl
-    ctx.strokeStyle = '#c0392b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(0, 9, 2.5, 0, Math.PI);
-    ctx.stroke();
-
-    // Neon Green space armor collar
-    ctx.beginPath();
-    ctx.rect(-15, 14, 30, 8);
-    ctx.fillStyle = '#2ecc71';
-    ctx.fill();
-    ctx.strokeStyle = '#27ae60';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Armor buttons (Red laser button + Blue action button)
-    ctx.beginPath();
-    ctx.arc(-8, 18, 2, 0, Math.PI * 2);
+    // Fins
     ctx.fillStyle = '#e74c3c';
-    ctx.fill();
     ctx.beginPath();
-    ctx.arc(8, 18, 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#3498db';
+    ctx.moveTo(-8, 8);
+    ctx.lineTo(-16, 20);
+    ctx.lineTo(-8, 18);
+    ctx.closePath();
+    ctx.moveTo(8, 8);
+    ctx.lineTo(16, 20);
+    ctx.lineTo(8, 18);
+    ctx.closePath();
     ctx.fill();
-
-    // Clear Helmet Bubble Glass & Specular Glow
+    // Body
+    ctx.fillStyle = '#dfe6e9';
+    ctx.strokeStyle = '#636e72';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(0, 0, 21, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.lineWidth = 2.5;
-    ctx.fillStyle = 'rgba(174, 214, 241, 0.35)';
+    ctx.moveTo(0, -24);
+    ctx.quadraticCurveTo(12, -10, 9, 18);
+    ctx.lineTo(-9, 18);
+    ctx.quadraticCurveTo(-12, -10, 0, -24);
     ctx.fill();
     ctx.stroke();
-
-    // Glass reflection glare curve
+    // Porthole
+    ctx.fillStyle = '#74b9ff';
     ctx.beginPath();
-    ctx.arc(0, 0, 17, -Math.PI * 0.75, -Math.PI * 0.25);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
-    ctx.lineWidth = 2.5;
+    ctx.arc(0, -4, 5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
-
+    // Stripe
+    ctx.fillStyle = '#e74c3c';
+    ctx.fillRect(-9, 8, 18, 4);
     ctx.restore();
   };
 
@@ -541,14 +445,14 @@ export default function App() {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.fill();
 
-    // Sid's Skull Crossbones / Warning decal
-    ctx.strokeStyle = '#e74c3c';
-    ctx.lineWidth = 3;
+    // Grumpy face decal
+    ctx.fillStyle = '#ff7675';
+    ctx.fillRect(-7, 0, 4, 3);
+    ctx.fillRect(3, 0, 4, 3);
+    ctx.strokeStyle = '#ff7675';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-6, -2);
-    ctx.lineTo(6, 8);
-    ctx.moveTo(6, -2);
-    ctx.lineTo(-6, 8);
+    ctx.arc(0, 11, 4, Math.PI * 1.15, Math.PI * 1.85);
     ctx.stroke();
 
     ctx.restore();
@@ -637,7 +541,7 @@ export default function App() {
 
       if (hitX && hitY) {
         if (item.isHazard) {
-          // Hit Sid's Bomb
+          // Hit a rascal bomb
           sounds.playBomb();
           shakeTimerRef.current = 18;
           livesRef.current -= 1;
@@ -684,13 +588,13 @@ export default function App() {
             sounds.playCoin();
             statsRef.current.coinsCaught += 1;
             addParticles(item.x, item.y, '#f1c40f', 9);
-          } else if (item.type === 'alien') {
+          } else if (item.type === 'duck') {
             sounds.playAlien();
-            statsRef.current.aliensRescued += 1;
+            statsRef.current.ducksRescued += 1;
             addParticles(item.x, item.y, '#2ecc71', 14);
-          } else if (item.type === 'buzz') {
-            sounds.playBuzz();
-            statsRef.current.buzzHelmets += 1;
+          } else if (item.type === 'rocket') {
+            sounds.playRocket();
+            statsRef.current.rocketsCaught += 1;
             addParticles(item.x, item.y, '#9b59b6', 14);
           }
 
@@ -701,7 +605,7 @@ export default function App() {
           }
 
           const label = multiplier > 1 ? `+${earnedPoints} (x${multiplier})` : `+${earnedPoints}`;
-          const labelColor = item.type === 'coin' ? '#d35400' : item.type === 'alien' ? '#27ae60' : '#8e44ad';
+          const labelColor = item.type === 'coin' ? '#d35400' : item.type === 'duck' ? '#27ae60' : '#8e44ad';
           addFloatingText(label, item.x, item.y - 15, labelColor, multiplier > 1 ? 1.15 : 1);
 
           // Gradual drop speed scaling
@@ -765,18 +669,18 @@ export default function App() {
       shakeTimerRef.current--;
     }
 
-    // 1. Andy's Room Blue Sky Wall
+    // 1. Cozy attic playroom wall (warm twilight)
     const skyGrad = ctx.createLinearGradient(0, 0, 0, 750);
-    skyGrad.addColorStop(0, '#54a0ff');
-    skyGrad.addColorStop(0.85, '#5dade2');
-    skyGrad.addColorStop(1, '#48c9b0');
+    skyGrad.addColorStop(0, '#2d3561');
+    skyGrad.addColorStop(0.6, '#c05c7e');
+    skyGrad.addColorStop(1, '#f3826f');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, 480, 750);
 
-    // 2. Iconic Toy Story Clouds
+    // 2. Paper star garland
     cloudsRef.current.forEach(c => drawCloud(ctx, c.x, c.y, c.scale));
 
-    // 3. Andy's Room Wooden Floor & Baseboard at bottom
+    // 3. Wooden floor & baseboard at bottom
     ctx.fillStyle = '#b9770e';
     ctx.fillRect(0, 715, 480, 35);
     // Baseboard trim line
@@ -793,25 +697,17 @@ export default function App() {
       ctx.stroke();
     }
 
-    // Andy's iconic signature handwritten with backwards 'N' ("A И D Y")
-    ctx.save();
-    ctx.font = '900 16px "Fredoka", sans-serif';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-    ctx.textAlign = 'right';
-    ctx.fillText('A И D Y', 465, 737);
-    ctx.restore();
-
     // 4. Render Falling Items
     itemsRef.current.forEach(item => {
       if (item.type === 'coin') drawCoin(ctx, item);
-      else if (item.type === 'alien') drawAlien(ctx, item);
-      else if (item.type === 'buzz') drawBuzz(ctx, item);
+      else if (item.type === 'duck') drawDuck(ctx, item);
+      else if (item.type === 'rocket') drawRocket(ctx, item);
       else if (item.type === 'bomb') drawBomb(ctx, item);
       else if (item.type === 'heart') drawHeartItem(ctx, item);
     });
 
-    // 5. Render Woody's Cowboy Hat (Player)
-    drawCowboyHat(ctx, hatRef.current.x, hatRef.current.y, hatRef.current.tilt);
+    // 5. Render the toy basket (player)
+    drawBasket(ctx, hatRef.current.x, hatRef.current.y, hatRef.current.tilt);
 
     // 6. Render Particles
     particlesRef.current.forEach(p => {
@@ -863,8 +759,8 @@ export default function App() {
     particlesRef.current = [];
     statsRef.current = {
       coinsCaught: 0,
-      aliensRescued: 0,
-      buzzHelmets: 0,
+      ducksRescued: 0,
+      rocketsCaught: 0,
       maxCombo: 0,
     };
 
@@ -904,7 +800,7 @@ export default function App() {
 
     if (scoreRef.current > highScore) {
       setHighScore(scoreRef.current);
-      localStorage.setItem('toystory_best_score', scoreRef.current.toString());
+      localStorage.setItem('toybasket_best_score', scoreRef.current.toString());
     }
 
     setStats({ ...statsRef.current });
@@ -964,7 +860,7 @@ export default function App() {
 
   return (
     <div className="relative w-screen h-screen flex flex-col items-center justify-center bg-slate-950 p-2 sm:p-4 overflow-hidden">
-      {/* Background Andy Room Wallpaper Ambience */}
+      {/* Background playroom ambience */}
       <div 
         className="absolute inset-0 opacity-20 pointer-events-none"
         style={{
@@ -1056,18 +952,18 @@ export default function App() {
           {gameState === 'START' && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
               <div className="w-full max-w-sm bg-amber-50 border-4 border-amber-600 rounded-3xl p-6 text-center shadow-2xl animate-in fade-in zoom-in duration-200">
-                {/* Sheriff Badge Icon & Title */}
+                {/* Badge icon & title */}
                 <div className="inline-flex p-3 rounded-full bg-amber-100 border-2 border-amber-500 mb-2">
                   <span className="text-4xl">🤠</span>
                 </div>
                 <h1 className="text-2xl font-black text-amber-950 mb-1 tracking-tight">
-                  玩具總動員
+                  玩具籃
                 </h1>
                 <h2 className="text-lg font-bold text-amber-800 mb-3">
-                  胡迪的硬幣大冒險
+                  接寶大作戰
                 </h2>
                 <p className="text-xs text-amber-900/80 mb-4 font-medium leading-relaxed">
-                  移動胡迪的牛仔帽接住掉落的寶藏，連續接住可累積連擊加倍！注意躲避阿薛的危險炸彈！
+                  移動玩具籃接住掉落的寶藏，連續接住可累積連擊加倍！注意躲避淘氣炸彈！
                 </p>
 
                 {/* Legend Guide */}
@@ -1080,23 +976,23 @@ export default function App() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 bg-emerald-100/80 border border-emerald-300 p-2 rounded-xl">
-                    <span className="text-base">👽</span>
+                    <span className="text-base">🦆</span>
                     <div>
-                      <div>三眼怪</div>
+                      <div>小黃鴨</div>
                       <div className="text-[10px] text-emerald-700 font-semibold">+50 分</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 bg-purple-100/80 border border-purple-300 p-2 rounded-xl">
                     <span className="text-base">🚀</span>
                     <div>
-                      <div>巴斯光年</div>
+                      <div>玩具火箭</div>
                       <div className="text-[10px] text-purple-700 font-semibold">+50 分</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 bg-red-100/80 border border-red-300 p-2 rounded-xl">
                     <span className="text-base">💣</span>
                     <div>
-                      <div>阿薛炸彈</div>
+                      <div>淘氣炸彈</div>
                       <div className="text-[10px] text-red-700 font-semibold">-1 ❤️ 生命</div>
                     </div>
                   </div>
@@ -1130,7 +1026,7 @@ export default function App() {
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
               <div className="w-full max-w-xs bg-amber-50 border-4 border-amber-600 rounded-3xl p-6 text-center shadow-2xl">
                 <h2 className="text-2xl font-black text-amber-950 mb-2">遊戲暫停</h2>
-                <p className="text-xs text-amber-900/80 mb-5 font-medium">休息一下，胡迪隨時準備繼續出發！</p>
+                <p className="text-xs text-amber-900/80 mb-5 font-medium">休息一下，玩具籃隨時準備繼續接寶！</p>
                 
                 <div className="flex flex-col gap-2.5">
                   <button
@@ -1177,12 +1073,12 @@ export default function App() {
                     <span className="text-amber-700 tabular-nums">{stats.coinsCaught}</span>
                   </div>
                   <div className="bg-white/80 p-2 rounded-xl border border-amber-200 flex justify-between items-center">
-                    <span className="text-emerald-900">👽 三眼怪拯救</span>
-                    <span className="text-emerald-700 tabular-nums">{stats.aliensRescued}</span>
+                    <span className="text-emerald-900">🦆 小黃鴨救援</span>
+                    <span className="text-emerald-700 tabular-nums">{stats.ducksRescued}</span>
                   </div>
                   <div className="bg-white/80 p-2 rounded-xl border border-amber-200 flex justify-between items-center">
-                    <span className="text-purple-900">🚀 巴斯頭盔</span>
-                    <span className="text-purple-700 tabular-nums">{stats.buzzHelmets}</span>
+                    <span className="text-purple-900">🚀 玩具火箭</span>
+                    <span className="text-purple-700 tabular-nums">{stats.rocketsCaught}</span>
                   </div>
                   <div className="bg-white/80 p-2 rounded-xl border border-amber-200 flex justify-between items-center">
                     <span className="text-red-900">🔥 最高連擊</span>

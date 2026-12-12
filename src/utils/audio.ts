@@ -54,7 +54,7 @@ class SoundManager {
   }
 
   /**
-   * 三眼怪拯救音效 (可愛的向上滑音 "Ooooh!")
+   * 小黃鴨救援音效 (可愛的向上滑音)
    */
   public playAlien() {
     if (!this.enabled) return;
@@ -81,9 +81,9 @@ class SoundManager {
   }
 
   /**
-   * 巴斯光年音效 (英勇科技感雙重升調 "To Infinity!")
+   * 玩具火箭音效 (英勇科技感雙重升調)
    */
-  public playBuzz() {
+  public playRocket() {
     if (!this.enabled) return;
     this.initCtx();
     if (!this.ctx) return;
@@ -139,7 +139,7 @@ class SoundManager {
   }
 
   /**
-   * 阿薛炸彈爆炸 (重低音噪聲碰撞 "Boom!")
+   * 淘氣炸彈爆炸 (重低音噪聲碰撞)
    */
   public playBomb() {
     if (!this.enabled) return;
@@ -192,7 +192,7 @@ class SoundManager {
   }
 
   /**
-   * 連擊達成慶祝 (Yee-haw!)
+   * 連擊達成慶祝
    */
   public playCombo() {
     if (!this.enabled) return;
