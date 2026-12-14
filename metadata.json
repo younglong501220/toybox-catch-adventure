@@ -1,6 +1,0 @@
-{
-  "name": "玩具籃接寶大作戰",
-  "description": "原創接寶街機小遊戲！左右移動玩具籃接住旋轉金幣、救回迷路的小黃鴨、撿到玩具火箭加分，小心淘氣炸彈！",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
